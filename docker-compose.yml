@@ -10,10 +10,9 @@ services:
       DB_PATH: /data/social-network.db
       MIGRATIONS_PATH: /app/pkg/db/migrations/sqlite
     volumes:
-      # Use the same SQLite file + uploads folder as local dev so existing
-      # accounts and uploaded images work in Docker (and new ones persist).
-      - ./backend/social-network.db:/data/social-network.db
-      - ./backend/uploads:/app/uploads
+      # Named volumes keep the database and uploaded images between restarts.
+      - db-data:/data
+      - uploads-data:/app/uploads
     restart: unless-stopped
 
   frontend:
@@ -31,3 +30,7 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+volumes:
+  db-data:
+  uploads-data:

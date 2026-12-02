@@ -1,334 +1,206 @@
 # Social Network
 
-A Facebook-like social network built with Go, Next.js, and SQLite.
+A Facebook-like social network built with Go, Next.js and SQLite: profiles, followers, posts, groups, events, real-time chat and notifications.
+
+- [Quick start](#quick-start)
+- [How to use the app](#how-to-use-the-app)
+- [Your data](#your-data)
+- [Troubleshooting](#troubleshooting)
+- [For developers](#for-developers)
 
 ---
 
-## Table of Contents
+## Quick start
 
-- [Overview](#overview)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Running with Docker](#running-with-docker)
-  - [Running Locally](#running-locally)
-- [Database](#database)
-  - [Structure](#structure)
-  - [How Migrations Work](#how-migrations-work)
-  - [Migration Order](#migration-order)
-  - [Adding a New Migration](#adding-a-new-migration)
-  - [Rolling Back](#rolling-back)
-- [Backend](#backend)
-  - [Architecture](#architecture)
-  - [API Routes](#api-routes)
-  - [Authentication](#authentication)
-  - [WebSockets](#websockets)
-- [Frontend](#frontend)
-  - [Pages](#pages)
-  - [Environment Variables](#environment-variables)
-- [Features In Detail](#features-in-detail)
-  - [Authentication](#authentication-1)
-  - [Followers](#followers)
-  - [Profile](#profile)
-  - [Posts](#posts)
-  - [Groups](#groups)
-  - [Chat](#chat)
-  - [Notifications](#notifications)
-- [Docker](#docker)
-  - [Backend Container](#backend-container)
-  - [Frontend Container](#frontend-container)
+First get the code:
 
----
-
-## Overview
-
-A full-stack social network application that allows users to register, connect with others, create posts, join groups, chat in real time, and receive notifications.
-
----
-
-## Features
-
-- User registration and login with session-based authentication
-- Public and private user profiles
-- Follow / unfollow system with follow requests
-- Posts with public, almost private, and private visibility
-- Comments on posts
-- Groups with invitations, join requests, and events
-- Real-time private messaging and group chat via WebSockets
-- Emoji support in chat
-- Notification system for follow requests, group invites, and events
-
----
-
-## Tech Stack
-
-| Layer     | Technology          |
-|-----------|---------------------|
-| Backend   | Go                  |
-| Frontend  | Next.js             |
-| Database  | SQLite              |
-| Real-time | WebSockets (Gorilla)|
-| Migrations| golang-migrate      |
-| Auth      | Sessions & Cookies  |
-| Container | Docker              |
-
----
-
-## Project Structure
-```
-social-network/
-├── backend/
-│   ├── cmd/
-│   ├── pkg/
-│   │   ├── db/
-│   │   │   ├── migrations/
-│   │   │   │   └── sqlite/
-│   │   │   └── sqlite/
-│   │   │       └── sqlite.go
-│   │   ├── handlers/
-│   │   ├── models/
-│   │   ├── repositories/
-│   │   ├── routes/
-│   │   └── ws/
-│   ├── go.mod
-│   ├── go.sum
-│   └── server.go
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── app/
-│   │   ├── components/
-│   │   └── lib/
-│   ├── package.json
-│   └── next.config.js
-├── docker-compose.yml
-└── README.md
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Go 1.21+
-- Node.js 18+
-- Docker and Docker Compose
-- gcc (required for go-sqlite3)
-
-### Installation
 ```bash
-git clone https://learn.reboot01.com/git/mohkadhem/social-network.git
+git clone https://github.com/Mo7dM/social-network.git
 cd social-network
 ```
 
-### Running with Docker
+Then choose **one** of the two options.
+
+### Option A: Docker (easiest)
+
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker with Compose). Start it, then run:
+
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
-The app will be available at:
-- Frontend: 
-- Backend: 
+Open **http://localhost:3000**. Press `Ctrl+C` to stop.
 
-### Running Locally
+### Option B: Run locally
 
-**Backend:**
+You need:
+
+| Tool    | Version | Note |
+|---------|---------|------|
+| Go      | 1.26.1 or newer | |
+| Node.js | 20.9 or newer   | |
+| gcc     | any recent      | Needed by the SQLite driver. On Windows, install it with [MSYS2](https://www.msys2.org/) and add it to your `PATH`. |
+
+Open **two terminals** in the project folder.
+
+**Terminal 1 (backend, port 8080):**
+
 ```bash
-cd backend/cmd/server
-go run main.go
+cd backend
+go run ./cmd/server
 ```
 
-**Frontend:**
+**Terminal 2 (frontend, port 3000):**
+
 ```bash
 cd frontend/social
 npm install
 npm run dev
 ```
 
----
+Open **http://localhost:3000**.
 
-## Database
-
-This project uses **SQLite** as its database, managed via **golang-migrate** for automatic schema versioning and migrations.
-
-### Structure
-```
-backend/pkg/db/
-├── migrations/
-│   └── sqlite/
-│       ├── 000001_create_users_table.up.sql
-│       ├── 000001_create_users_table.down.sql
-│       ├── 000002_create_sessions_table.up.sql
-│       ├── 000002_create_sessions_table.down.sql
-│       └── ... (one pair per table)
-└── sqlite/
-    └── sqlite.go
-```
-
-### How Migrations Work
-
-Migrations are versioned SQL files that define the database schema. Each migration has two files:
-- `.up.sql` — creates or modifies a table
-- `.down.sql` — rolls back the change
-
-Migrations run **automatically** when the server starts. golang-migrate tracks which migrations have already been applied in a `schema_migrations` table inside the database, so only new migrations are ever executed.
-
-The database file (`social-network.db`) is created automatically on first run if it does not exist.
-
-### Migration Order
-
-Migrations are applied in numerical order. The order is important due to foreign key dependencies:
-
-1. users
-2. sessions
-3. follows
-4. groups
-5. group_members
-6. posts
-7. post_privacy_targets
-8. comments
-9. group_events
-10. event_responses
-11. messages
-12. notifications
-
-### Adding a New Migration
-
-To add a new table or modify the schema, create a new numbered migration file pair in `backend/pkg/db/migrations/sqlite/`:
-```
-000014_create_likes_table.up.sql
-000014_create_likes_table.down.sql
-```
-
-The migration will be applied automatically the next time the server starts.
-
-### Rolling Back
-
-To roll back the most recent migration, you can use the golang-migrate CLI:
-```bash
-migrate -path backend/pkg/db/migrations/sqlite -database "sqlite3://social-network.db" down 1
-```
-
-The `1` means roll back one step. Increase the number to roll back multiple migrations.
+No configuration is needed. The database and its tables are created automatically the first time the backend starts.
 
 ---
 
-## Backend
+## How to use the app
 
-### Architecture
+A new installation has no accounts, so start by registering.
 
-The backend follows a layered architecture:
-- **Handlers** — receive HTTP requests and send responses
-- **Repositories** — handle all database queries
-- **Models** — define the data structures
-- **Routes** — map URLs to handlers
-- **WS** — manage WebSocket connections
+1. **Register** with your email, password, name and date of birth. Avatar, nickname and "about me" are optional.
+2. **Log in.** A session lasts up to 24 hours.
+3. **Set your profile** to public or private. Followers of a private profile need your approval.
+4. **Follow people** and accept or decline the requests you receive.
+5. **Create posts**, optionally with a JPEG, PNG or GIF image, and choose who can see them: public, almost private or private.
+6. **Join or create groups**, invite members, post inside the group and create events (going / not going).
+7. **Chat** privately or in a group, with emoji.
+8. **Check notifications** for follow requests, group invitations, join requests and new events.
 
-### API Routes
-
-_(to be filled in as routes are built)_
-
-### Authentication
-
-Authentication is handled via sessions and cookies. On login, a session is created and stored in the database. A cookie containing the session token is sent to the client and validated on every protected request.
-
-### WebSockets
-
-WebSockets are used for real-time features including private chat, group chat, and live notifications. The Gorilla WebSocket library is used to manage connections.
+Tip: to try following and chat on one computer, register a second account in a private browser window.
 
 ---
 
-## Frontend
+## Your data
+
+The database and uploaded images are **not** stored in Git. Never commit them: they contain personal data.
+
+| How you run it | Database | Uploaded images |
+|----------------|----------|-----------------|
+| Locally        | `backend/social-network.db` | `backend/uploads/` |
+| Docker         | `db-data` volume            | `uploads-data` volume |
+
+To start again with an empty app:
+
+- **Locally:** stop the backend, then delete `backend/social-network.db` and `backend/uploads/`.
+- **Docker:** run `docker compose down -v`. This permanently deletes the Docker data.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| `Binary was compiled with 'CGO_ENABLED=0'` | Install gcc, then run `go env -w CGO_ENABLED=1`. |
+| `gcc: executable file not found` | gcc is not installed or not on your `PATH`. |
+| Port 3000 or 8080 already in use | Close the other program using it. The app expects these two ports. |
+| Login or pages fail to load data | Check that the backend is running, and open the app at `localhost:3000`, not `127.0.0.1:3000`. |
+| Docker cannot connect to the engine | Start Docker Desktop and wait until it is ready. |
+
+---
+
+## For developers
+
+### Tech stack
+
+| Layer      | Technology |
+|------------|------------|
+| Backend    | Go |
+| Frontend   | Next.js, React |
+| Database   | SQLite |
+| Real-time  | Gorilla WebSocket |
+| Migrations | golang-migrate |
+| Auth       | Sessions and cookies, bcrypt password hashing |
+
+### Project structure
+
+```
+social-network/
+├── backend/
+│   ├── cmd/server/          # entry point (main.go)
+│   └── pkg/
+│       ├── db/
+│       │   ├── migrations/sqlite/
+│       │   └── sqlite/      # database setup
+│       ├── handlers/        # HTTP requests and responses
+│       ├── models/          # data structures
+│       ├── repositories/    # database queries
+│       ├── routes/          # URL mapping
+│       └── ws/              # WebSocket connections
+├── frontend/social/
+│   ├── app/                 # pages
+│   ├── components/
+│   └── public/
+└── docker-compose.yml
+```
 
 ### Pages
 
-| Route              | Description                  |
-|--------------------|------------------------------|
-| `/`                | Home feed                    |
-| `/login`           | Login page                   |
-| `/register`        | Registration page            |
-| `/profile/[id]`    | User profile page            |
-| `/groups`          | Browse all groups            |
-| `/groups/[id]`     | Group detail page            |
-| `/chat`            | Private messages             |
-| `/notifications`   | Notifications page           |
+| Route | Description |
+|-------|-------------|
+| `/login`, `/register` | Sign in and sign up (`/` redirects to `/login`) |
+| `/feed` | Posts and comments |
+| `/post` | Create a post |
+| `/profile` | Your profile; `/profile?identifier=...` for someone else's |
+| `/groups`, `/groups/[id]` | Browse groups and view one |
+| `/chat` | Private messages |
 
-### Environment Variables
+### API routes
 
-Create a `.env.local` file in the frontend directory:
+| Area | Routes |
+|------|--------|
+| Auth | `POST /api/register`, `POST /api/login`, `POST /api/logout`, `/api/session` |
+| Users | `GET /api/current`, `GET /api/users`, `GET /api/profile`, `POST /api/profile/privacy` |
+| Follow | `POST /api/follow/request`, `POST /api/follow/unfollow`, `GET /api/follow/status`, `GET /api/followers`, `GET /api/following` |
+| Follow requests | `GET /api/follow/requests/inbox`, `POST /api/follow/requests/accept`, `POST /api/follow/requests/decline` |
+| Posts | `GET /api/posts`, `GET /api/posts/user`, `POST /api/create`, `DELETE /api/posts/{id}` |
+| Comments | `GET, POST /api/posts/{id}/comments` |
+| Groups | `GET, POST /api/groups`, `GET, PUT, DELETE /api/groups/{id}` |
+| Group members | `GET /api/groups/{id}/members`, `DELETE /api/groups/{id}/members/{membershipId}`, `DELETE /api/groups/{id}/membership` |
+| Joining | `POST, DELETE /api/groups/{id}/join`, `GET /api/groups/{id}/join-requests`, `POST /api/groups/{id}/join-requests-response` |
+| Invitations | `POST /api/groups/{id}/invite`, `POST /api/groups/{id}/invite-response` |
+| Group content | `GET /api/groups/{id}/posts`, `GET /api/groups/{id}/chat`, `GET, POST /api/groups/{id}/events` |
+| Events | `DELETE /api/events/{id}`, `POST /api/events/{id}/rsvp` |
+| Messages | `GET /api/messages`, `GET /api/messages/contact`, `GET /api/messages/overview`, `POST /api/messages/read`, `GET /api/messages/unread-count` |
+| Notifications | `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/read`, `POST /api/notifications/read-all` |
+| WebSocket | `/ws` |
+
+### Environment variables
+
+All are optional.
+
+| Variable | Used by | Default |
+|----------|---------|---------|
+| `PORT` | Backend | `8080` |
+| `DB_PATH` | Backend | `backend/social-network.db` |
+| `MIGRATIONS_PATH` | Backend | `backend/pkg/db/migrations/sqlite` |
+| `BACKEND_URL` | Next.js rewrites | `http://localhost:8080` |
+
+Much of the frontend calls `http://localhost:8080` directly, and the backend only accepts requests from `http://localhost:3000`. Changing ports or deploying to another host requires code changes.
+
+### Database migrations
+
+Migrations run automatically when the backend starts. Each one is a pair of files in `backend/pkg/db/migrations/sqlite/`: `.up.sql` applies the change and `.down.sql` reverses it.
+
+To change the database, add a new pair with the next number:
+
 ```
-NEXT_PUBLIC_API_URL=http://localhost:8080
-NEXT_PUBLIC_WS_URL=ws://localhost:8080
-```
-
----
-
-## Features In Detail
-
-### Authentication
-- Register with email, password, name, date of birth, and optional avatar/nickname/about me
-- Login with email and password
-- Sessions persist until the user logs out
-- Passwords are hashed with bcrypt
-
-### Followers
-- Send follow requests to other users
-- Private profiles require the recipient to accept or decline
-- Public profiles auto-accept follow requests
-- Users can unfollow at any time
-
-### Profile
-- Displays user info, posts, followers, and following
-- Toggle between public and private profile
-- Private profiles are only visible to followers
-
-### Posts
-- Create posts with optional images (JPEG, PNG, GIF)
-- Three privacy levels: public, almost private, private
-- Comment on posts with optional images
-
-### Groups
-- Create groups with a title and description
-- Invite members or accept join requests
-- Group-only posts and comments
-- Create events with RSVP options (going / not going)
-
-### Chat
-- Real-time private messaging via WebSockets
-- Group chat rooms for group members
-- Emoji support
-
-### Notifications
-- Follow requests (private profiles)
-- Group invitations
-- Group join requests (for group creators)
-- New group events (for group members)
-- Displayed on every page, separate from chat messages
-
----
-
-## Docker
-
-### Backend Container
-
-Runs the Go server and handles all API requests and WebSocket connections.
-```dockerfile
-# built from backend/Dockerfile
-# exposes port 8080
+000015_create_likes_table.up.sql
+000015_create_likes_table.down.sql
 ```
 
-### Frontend Container
+To undo the latest migration, use the [golang-migrate CLI](https://github.com/golang-migrate/migrate/tree/master/cmd/migrate) (built with SQLite support):
 
-Serves the Next.js application to the browser.
-```dockerfile
-# built from frontend/Dockerfile
-# exposes port 3000
+```bash
+migrate -path backend/pkg/db/migrations/sqlite -database "sqlite3://backend/social-network.db" down 1
 ```
-
-Both containers are orchestrated via `docker-compose.yml`.
-
----
